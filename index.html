@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class 11 AI Group Chat & Toxic Comment Filter</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="chat-app">
+    <!-- Top Header -->
+    <header class="chat-header">
+      <div class="header-info">
+        <div class="avatar-bot">AI</div>
+        <div>
+          <h1>Class 11 Study Group</h1>
+          <p class="status-text">
+            <span class="status-dot"></span> NLP Toxic Comment Moderator Active (SDG 16)
+          </p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="warning-badge" id="warningBadge">
+          Warnings: <span id="warningCount">0</span> / 3
+        </div>
+        <button type="button" id="resetBtn" class="btn-reset" title="Reset Warnings">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Chat Messages Window -->
+    <main class="chat-messages" id="chatWindow">
+      <div class="message bot-message">
+        <div class="message-sender">AI Moderator</div>
+        <div class="message-bubble">
+          Welcome to the Class 11 Group Chat! Respectful messages are posted automatically. Toxic or bullying comments trigger up to 3 warnings before blocking.
+        </div>
+        <span class="message-time">System</span>
+      </div>
+
+      <div class="message peer-message">
+        <div class="message-sender">Aarav</div>
+        <div class="message-bubble">
+          Good morning everyone! Did anyone finish the AI Capstone logbook?
+        </div>
+        <span class="message-time">10:01 AM</span>
+      </div>
+
+      <div class="message peer-message">
+        <div class="message-sender">Meera</div>
+        <div class="message-bubble">
+          Almost done! Let us review the slides before tomorrow's class.
+        </div>
+        <span class="message-time">10:02 AM</span>
+      </div>
+    </main>
+
+    <!-- Blocked Banner -->
+    <div class="blocked-banner hidden" id="blockedBanner">
+      You have reached 3/3 warnings and are blocked from sending messages in this group. Click <strong>Reset</strong> to test again.
+    </div>
+
+    <!-- Bottom Input Bar -->
+    <form class="chat-input-area" id="chatForm">
+      <input
+        type="text"
+        id="studentName"
+        class="name-input"
+        placeholder="Your Name"
+        value="Rohan"
+        maxlength="20"
+        required
+      />
+      <input
+        type="text"
+        id="commentInput"
+        class="text-input"
+        placeholder="Type a message to the class group..."
+        autocomplete="off"
+        required
+      />
+      <button type="submit" id="sendBtn" class="btn-send">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const MAX_WARNINGS = 3;
+    let warnings = 0;
+    let isBlocked = false;
+
+    const toxicPatterns = [
+      "stupid", "shut up", "loser", "pathetic", "useless", "nobody likes you",
+      "idiot", "zero brain", "trash", "crybaby", "weakling", "failure",
+      "annoying", "dumb", "mocked", "worthless", "embarrassing", "fake friend",
+      "coward", "ridiculous", "get lost", "clown", "nobody wants you", "go away"
+    ];
+
+    const chatWindow = document.getElementById("chatWindow");
+    const chatForm = document.getElementById("chatForm");
+    const studentNameInput = document.getElementById("studentName");
+    const commentInput = document.getElementById("commentInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const warningCountEl = document.getElementById("warningCount");
+    const blockedBanner = document.getElementById("blockedBanner");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function getCurrentTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function calculateToxicityScore(text) {
+      const cleaned = text.toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+      let matches = 0;
+      for (const phrase of toxicPatterns) {
+        if (cleaned.includes(phrase)) {
+          matches += 1;
+        }
+      }
+      if (matches === 0) return 0.08;
+      return Math.min(0.99, Number((0.68 + (matches - 1) * 0.14).toFixed(2)));
+    }
+
+    function appendMessage(type, sender, text, meta) {
+      const wrapper = document.createElement("div");
+      wrapper.className = `message ${type}`;
+
+      const senderDiv = document.createElement("div");
+      senderDiv.className = "message-sender";
+      senderDiv.textContent = sender;
+
+      const bubbleDiv = document.createElement("div");
+      bubbleDiv.className = "message-bubble";
+      bubbleDiv.textContent = text;
+
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "message-time";
+      timeSpan.textContent = meta;
+
+      wrapper.appendChild(senderDiv);
+      wrapper.appendChild(bubbleDiv);
+      wrapper.appendChild(timeSpan);
+
+      chatWindow.appendChild(wrapper);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function setBlockedState(blocked) {
+      isBlocked = blocked;
+      commentInput.disabled = blocked;
+      sendBtn.disabled = blocked;
+      if (blocked) {
+        blockedBanner.classList.remove("hidden");
+      } else {
+        blockedBanner.classList.add("hidden");
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (isBlocked) return;
+
+      const student = studentNameInput.value.trim() || "Student";
+      const comment = commentInput.value.trim();
+      if (!comment) return;
+
+      const score = calculateToxicityScore(comment);
+
+      if (score >= 0.55) {
+        warnings += 1;
+        warningCountEl.textContent = warnings;
+
+        if (warnings < MAX_WARNINGS) {
+          appendMessage(
+            "warning-message",
+            "AI Moderator Alert",
+            `WARNING ${warnings} of ${MAX_WARNINGS}: Toxic/bullying comment detected (Score: ${score}). Message NOT posted.`,
+            getCurrentTime()
+          );
+        } else {
+          appendMessage(
+            "warning-message",
+            "AI Moderator Alert",
+            `WARNING ${warnings} of ${MAX_WARNINGS} -> GROUP CHAT BLOCKED! Too many toxic comments (Score: ${score}).`,
+            getCurrentTime()
+          );
+          setBlockedState(true);
+        }
+      } else {
+        appendMessage(
+          "user-message",
+          student,
+          comment,
+          `${getCurrentTime()} • Safe (Score: ${score})`
+        );
+      }
+
+      commentInput.value = "";
+    });
+
+    resetBtn.addEventListener("click", () => {
+      warnings = 0;
+      warningCountEl.textContent = "0";
+      setBlockedState(false);
+      appendMessage(
+        "bot-message",
+        "AI Moderator",
+        "Session warnings reset to 0/3. You may continue chatting respectfully.",
+        getCurrentTime()
+      );
+    });
+  </script>
+</body>
+</html>
