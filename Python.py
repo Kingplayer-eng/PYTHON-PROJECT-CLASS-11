@@ -59,7 +59,7 @@ def get_sample_dataset() -> pd.DataFrame:
         ("rejected", 1),
         ("blocked", 1),
         ("ignored", 1),
-        ("Bitch", 1),
+      
 
         # Safe / Constructive words (0)
         ("helpful", 0),
