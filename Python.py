@@ -37,6 +37,7 @@ def get_sample_dataset() -> pd.DataFrame:
         ("leave the group you are annoying", 1),
         ("why are you always so dumb and slow", 1),
         ("you deserve to be mocked for that", 1),
+        ("fuck")
 
         # Safe / Constructive (0)
         ("great job on the presentation today", 0),
